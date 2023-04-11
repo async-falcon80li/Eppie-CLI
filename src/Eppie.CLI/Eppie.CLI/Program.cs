@@ -16,16 +16,50 @@
 //                                                                              //
 // ---------------------------------------------------------------------------- //
 
+using Eppie.CLI.Services;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using System.Globalization;
+
 namespace Eppie.CLI
 {
-    internal class Program
+    internal sealed class Program
     {
-        // ToDo: move to a resource table
-        private static string GreetingText => "Hello, Eppie!";
+        public static IHost Host { get; private set; } = null!;
 
-        static void Main(string[] args)
+        static async Task Main(string[] args)
         {
-            Console.WriteLine(GreetingText);
+            Host = Microsoft.Extensions.Hosting.Host.CreateDefaultBuilder(args)
+#if DEBUG
+                .UseEnvironment(Environments.Development)
+#endif
+                .ConfigureServices((context, services) =>
+                {
+                    services.AddLocalization()
+                            .AddTransient<ResourceLoader>()
+                            .AddTransient<ProgramConfiguration>();
+                })
+                .Build();
+
+            InitializeConsole();
+
+            ShowLogo();
+
+            await Host.RunAsync().ConfigureAwait(false);
+        }
+
+        static void InitializeConsole()
+        {
+            var config = Host.Services.GetRequiredService<ProgramConfiguration>();
+
+            Console.OutputEncoding = config.ConsoleEncoding;
+            CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = config.ConsoleCultureInfo;
+        }
+
+        static void ShowLogo()
+        {
+            var resourceLoader = Host.Services.GetRequiredService<ResourceLoader>();
+            Console.WriteLine(resourceLoader.Strings.LogoText);
         }
     }
 }
