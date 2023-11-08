@@ -16,18 +16,15 @@
 //                                                                              //
 // ---------------------------------------------------------------------------- //
 
-using System.Globalization;
-
-using ComponentBuilder;
-
+using Eppie.CLI.Menu;
+using Eppie.CLI.Options;
 using Eppie.CLI.Services;
 
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
 using Serilog;
-
-using Tuvi.Core;
 
 namespace Eppie.CLI
 {
@@ -35,7 +32,7 @@ namespace Eppie.CLI
     {
         public static IHost Host { get; private set; } = null!;
 
-        private static async Task Main(string[] args)
+        private static void Main(string[] args)
         {
             Host = Microsoft.Extensions.Hosting.Host.CreateDefaultBuilder(args)
                 .UseContentRoot(AppContext.BaseDirectory)
@@ -44,34 +41,24 @@ namespace Eppie.CLI
                 .UseConsoleLifetime(options => options.SuppressStatusMessages = true)
                 .Build();
 
-            Log.Debug("====================================================================");
-            InitializeConsole();
-
-            _ = Components.CreateTuviMailCore("data.db", new ImplementationDetailsProvider("Eppie seed", "Eppie.Package", "backup@system.service.eppie.io"));
-
-            await Host.RunAsync().ConfigureAwait(false);
+            Host.Run();
 
             Log.CloseAndFlush();
         }
 
-        private static void InitializeConsole()
+        private static void ConfigureServices(HostBuilderContext ctx, IServiceCollection services)
         {
-            ProgramConfiguration configuration = Host.Services.GetRequiredService<ProgramConfiguration>();
-            ResourceLoader resourceLoader = Host.Services.GetRequiredService<ResourceLoader>();
+            ArgumentNullException.ThrowIfNull(ctx);
 
-            Console.OutputEncoding = configuration.ConsoleEncoding;
-            CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = configuration.ConsoleCultureInfo;
-            Log.Debug("OutputEncoding is {OutputEncoding}; CurrentCulture is {CurrentCulture}", Console.OutputEncoding, CultureInfo.CurrentCulture);
+            services.Configure<ConsoleOptions>(ctx.Configuration, new BinderOptions { BindNonPublicProperties = true });
 
-            Console.Title = resourceLoader.AssemblyStrings.Title;
-        }
-
-        private static void ConfigureServices(HostBuilderContext _, IServiceCollection services)
-        {
             services.AddLocalization()
-                    .AddTransient<ProgramConfiguration>()
                     .AddSingleton<ResourceLoader>()
-                    .AddHostedService<Application>();
+                    .AddSingleton<CoreProvider>()
+                    .AddSingleton<MainMenu>()
+                    .AddSingleton<Application>()
+
+                    .AddHostedService<ApplicationLoop>();
         }
     }
 }
