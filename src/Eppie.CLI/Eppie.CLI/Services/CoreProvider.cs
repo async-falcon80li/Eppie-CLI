@@ -20,6 +20,8 @@ using System.Diagnostics.CodeAnalysis;
 
 using ComponentBuilder;
 
+using Eppie.CLI.Tools;
+
 using Microsoft.Extensions.Logging;
 
 using Tuvi.Core;
@@ -41,7 +43,7 @@ namespace Eppie.CLI.Services
 
         public async Task ResetAsync()
         {
-            _logger.LogTrace("CoreProvider.ResetAsync has been called.");
+            _logger.LogMethodCall();
 
             await TuviMailCore.ResetApplicationAsync().ConfigureAwait(false);
             _tuviMailCore = null;
@@ -49,7 +51,7 @@ namespace Eppie.CLI.Services
 
         private ITuviMail CreateTuviMail()
         {
-            _logger.LogTrace("CoreProvider.CreateTuviMail has been called.");
+            _logger.LogMethodCall();
 
             return Components.CreateTuviMailCore("data.db", new ImplementationDetailsProvider("Eppie seed", "Eppie.Package", "backup@system.service.eppie.io"));
         }
