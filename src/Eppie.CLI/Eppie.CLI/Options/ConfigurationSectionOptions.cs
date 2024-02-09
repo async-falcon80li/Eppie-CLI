@@ -28,13 +28,13 @@ namespace Eppie.CLI.Options
 
     internal static class ConfigurationSectionOptionsExtension
     {
-        public static void Configure<TOptions>(this IServiceCollection services, IConfiguration configuration)
+        public static void ConfigureOptions<TOptions>(this IServiceCollection services, IConfiguration configuration)
             where TOptions : class, IConfigurationSectionOptions
         {
-            services.Configure<TOptions>(configureOptions => configuration.GetSection(configureOptions.SectionName));
+            services.Configure<TOptions>(options => configuration.GetSection(options.SectionName).Bind(options));
         }
 
-        public static void Configure<TOptions>(this IServiceCollection services, IConfiguration configuration, BinderOptions binderOptions)
+        public static void ConfigureOptions<TOptions>(this IServiceCollection services, IConfiguration configuration, BinderOptions binderOptions)
             where TOptions : class, IConfigurationSectionOptions
         {
             static void Clone(BinderOptions options, BinderOptions other)
